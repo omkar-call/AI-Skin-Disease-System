@@ -6,10 +6,6 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 // ---------- Elements ----------
 
-const themeToggle = document.getElementById("themeToggle");
-const iconMoon = document.getElementById("iconMoon");
-const iconSun = document.getElementById("iconSun");
-
 const uploadBox = document.getElementById("uploadBox");
 const imageInput = document.getElementById("imageInput");
 const uploadContent = document.getElementById("uploadContent");
@@ -52,44 +48,24 @@ let toastTimer = null;
 const GAUGE_RADIUS = 68;
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * GAUGE_RADIUS;
 
+const NEXT_STEPS = {
+  low: ["Keep a dated photo of the spot.", "Check it monthly for changes.", "See a dermatologist if it changes, itches, bleeds or worries you."],
+  medium: ["Book a dermatologist visit in the next few weeks.", "Take this report and the photo with you.", "Go sooner if it grows, bleeds or becomes painful."],
+  high: ["See a dermatologist as soon as possible, ideally within days.", "Take this report and the photo with you.", "Do not try to treat or remove it yourself."],
+  unknown: ["Show the spot to a dermatologist for a proper examination."]
+};
+
 const RISK_COLORS = {
-  low:    { a: "#0d9488", b: "#2dd4bf" },
+  low:    { a: "#15803d", b: "#4ade80" },
   medium: { a: "#d97706", b: "#fbbf24" },
   high:   { a: "#e11d48", b: "#fb7185" },
-  unknown:{ a: "#7c3aed", b: "#ec4899" }
+  unknown:{ a: "#1d4ed8", b: "#06b6d4" }
 };
 
 if (gaugeFill) {
   gaugeFill.style.strokeDasharray = GAUGE_CIRCUMFERENCE;
   gaugeFill.style.strokeDashoffset = GAUGE_CIRCUMFERENCE;
 }
-
-// =====================================
-// Theme toggle (persisted)
-// =====================================
-
-function applyTheme(theme){
-  document.body.classList.toggle("dark", theme === "dark");
-  if (iconMoon && iconSun){
-    iconMoon.hidden = theme === "dark";
-    iconSun.hidden = theme !== "dark";
-  }
-}
-
-try {
-  const savedTheme = localStorage.getItem("dermascopeTheme");
-  if (savedTheme) {
-    applyTheme(savedTheme);
-  } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    applyTheme("dark");
-  }
-} catch (e) { /* localStorage unavailable — default light theme */ }
-
-themeToggle.addEventListener("click", () => {
-  const next = document.body.classList.contains("dark") ? "light" : "dark";
-  applyTheme(next);
-  try { localStorage.setItem("dermascopeTheme", next); } catch (e) {}
-});
 
 // =====================================
 // Toast notifications
@@ -226,13 +202,18 @@ predictBtn.addEventListener("click", async () => {
   scanSweep.classList.add("active");
   resultCard.hidden = true;
 
+  loadingText.textContent = "Analyzing tissue pattern…";
+  const slowId = setTimeout(() => {
+    loadingText.textContent = "Waking up the server, this can take a minute…";
+  }, 10000);
+
   const formData = new FormData();
   formData.append("image", imageInput.files[0]);
   formData.append("patientName", patientName.value.trim());
   formData.append("gender", gender.value);
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  const timeoutId = setTimeout(() => controller.abort(), 90000); // allow for a sleeping server
 
   try {
     const response = await fetch(API_URL, {
@@ -266,6 +247,7 @@ predictBtn.addEventListener("click", async () => {
     }
 
   } finally {
+    clearTimeout(slowId);
     loading.hidden = true;
     scanSweep.classList.remove("active");
     predictBtn.disabled = false;
@@ -307,8 +289,20 @@ function renderResult(data){
   displayGender.textContent = gender.value || "Not specified";
 
   const now = new Date();
-  predictionTime.textContent = data.prediction_time || now.toLocaleTimeString();
-  predictionDate.textContent = data.date || now.toLocaleDateString();
+  predictionTime.textContent = data.prediction_time || "—";
+  // Use the viewer's clock; the server's time is in a different time zone
+  predictionDate.textContent = now.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+  document.getElementById("reportImage").src = preview.src;
+  document.getElementById("reportId").textContent = "Report ID: DS-" + now.getTime().toString(36).toUpperCase();
+  document.querySelectorAll("#riskScale div").forEach((el) => {
+    el.classList.toggle("on", el.dataset.level === riskKey);
+  });
+  document.getElementById("nextSteps").replaceChildren(...(NEXT_STEPS[riskKey] || NEXT_STEPS.unknown).map((text) => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
 
   resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -389,7 +383,7 @@ if (downloadBtn){
       const { jsPDF } = window.jspdf;
 
       const pdf = new jsPDF({
-        orientation: "portrait",
+        orientation: canvas.width > canvas.height ? "landscape" : "portrait",
         unit: "px",
         format: [canvas.width, canvas.height]
       });
@@ -414,3 +408,4 @@ if (downloadBtn){
 }
 
 console.log("Dermascope AI — frontend loaded.");
+

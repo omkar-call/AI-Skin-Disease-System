@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About · Dermascope AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- Ambient background blobs — colored like an H&E histology stain,
+     a nod to what a dermatologist actually looks at under a scope -->
+
+
+<div class="topbar">
+  <a class="brand" href="index.html"><span class="brand-dot"></span>Dermascope AI</a>
+  <nav class="nav-links" aria-label="Pages"><a href="index.html">Home</a><a href="analyze.html">Analyze</a><a href="how.html">How it works</a><a href="lesions.html">Lesion types</a><a href="book.html">Book</a><a href="about.html" class="active" aria-current="page">About</a></nav>
+  <button id="themeToggle" aria-label="Toggle dark or light mode" title="Toggle theme">
+    <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" hidden><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.5M12 19v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2.5 12H5M19 12h2.5M4.2 19.8 6 18M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<main class="container">
+<header class="page-head"><h1>About the project</h1><p>AI-powered skin lesion classification, built at Dhole Patil College of Engineering, Pune.</p></header>
+<section class="block">
+  <h2 class="section-title">Our team</h2>
+  <div class="class-grid team"><article class="glass-card"><span class="step-no">OD</span><h3>Omkar Dhumal</h3><p>Project team</p></article><article class="glass-card"><span class="step-no">PJ</span><h3>Pankaj Jagtap</h3><p>Project team</p></article><article class="glass-card"><span class="step-no">PB</span><h3>Pranav Belhekar</h3><p>Project team</p></article><article class="glass-card"><span class="step-no">AG</span><h3>Adarsh Gaikwad</h3><p>Project team</p></article></div>
+</section>
+<section class="glass-card"><h2 class="card-title">Project guide</h2><p>Prof. Sameeksha Jadia</p></section>
+<section class="glass-card"><h2 class="card-title">Technology</h2><p>EfficientNet-B0 · PyTorch · Flask · SQLite · HAM10000 dataset</p></section>
+<!-- ================= DISCLAIMER ================= -->
+  <div class="glass-card warning">
+    <h3>⚠ Medical Disclaimer</h3>
+    <p>This AI prediction is generated for educational purposes only. It should not replace professional medical advice. Please consult a qualified dermatologist for an accurate diagnosis.</p>
+  </div>
+
+  <footer><p>DEVELOPED BY OMKAR DHUMAL</p>
+    <p>Powered by <strong>PyTorch</strong> · <strong>Flask</strong> · <strong>EfficientNet-B0</strong></p>
+  </footer>
+
+</main>
+<script src="common.js"></script>
+</body>
+</html>

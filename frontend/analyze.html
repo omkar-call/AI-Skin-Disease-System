@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyze · Dermascope AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- Ambient background blobs — colored like an H&E histology stain,
+     a nod to what a dermatologist actually looks at under a scope -->
+
+
+<div class="topbar">
+  <a class="brand" href="index.html"><span class="brand-dot"></span>Dermascope AI</a>
+  <nav class="nav-links" aria-label="Pages"><a href="index.html">Home</a><a href="analyze.html" class="active" aria-current="page">Analyze</a><a href="how.html">How it works</a><a href="lesions.html">Lesion types</a><a href="book.html">Book</a><a href="about.html">About</a></nav>
+  <button id="themeToggle" aria-label="Toggle dark or light mode" title="Toggle theme">
+    <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" hidden><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.5M12 19v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2.5 12H5M19 12h2.5M4.2 19.8 6 18M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<main class="container">
+<header class="page-head"><h1>Analyze an image</h1><p>Fill in the details and upload a clear, close-up photo.</p></header>
+<div class="analyzer" id="analyze">
+
+  <!-- ================= PATIENT SECTION ================= -->
+  <section class="glass-card">
+    <h2 class="card-title">Patient Information</h2>
+    <div class="field-row">
+      <div class="input-group">
+        <label for="patientName">Patient Name</label>
+        <input type="text" id="patientName" placeholder="e.g. Jordan Reyes" autocomplete="off">
+      </div>
+      <div class="input-group">
+        <label for="gender">Gender</label>
+        <select id="gender">
+          <option value="">Select</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= UPLOAD ================= -->
+  <section class="glass-card">
+    <h2 class="card-title">Specimen Image</h2>
+
+    <div class="upload-box" id="uploadBox" tabindex="0" role="button" aria-label="Upload skin image">
+      <input type="file" id="imageInput" accept="image/*" hidden>
+
+      <div id="uploadContent">
+        <div class="upload-icon-ring">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M12 4 7 9M12 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Drop your image here</h3>
+        <p>or click to browse · JPG / PNG · under 10MB</p>
+      </div>
+
+      <div class="preview-wrap" id="previewWrap" hidden>
+        <img id="preview" alt="Uploaded skin lesion preview">
+        <div class="scan-sweep" id="scanSweep"></div>
+        <button type="button" class="remove-preview-btn" id="removePreviewBtn" aria-label="Remove image" title="Remove image">✕</button>
+      </div>
+    </div>
+
+    <button id="predictBtn" class="btn-primary" disabled>
+      <span>Analyze Image</span>
+    </button>
+
+    <!-- ================= LOADING ================= -->
+    <div id="loading" role="status" aria-live="polite" hidden>
+      <div class="pulse-rings"><span></span><span></span><span></span></div>
+      <p id="loadingText">Analyzing tissue pattern…</p>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section class="glass-card result-card" id="resultCard" hidden>
+
+    <div class="report-head">
+      <div><strong>AI Screening Report</strong><span>Dermascope AI</span></div>
+      <span class="report-id" id="reportId"></span>
+    </div>
+
+    <div class="result-top">
+      <img id="reportImage" alt="Analyzed image">
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop id="gaugeStopA" offset="0%" stop-color="#1d4ed8"/>
+              <stop id="gaugeStopB" offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <circle class="gauge-track" fill="none" stroke="#cbd5e1" stroke-width="12" cx="80" cy="80" r="68"/>
+          <circle class="gauge-fill" fill="none" stroke="url(#gaugeGradient)" stroke-width="12" id="gaugeFill" cx="80" cy="80" r="68"/>
+        </svg>
+        <div class="gauge-label">
+          <span id="confidenceValue">0%</span>
+          <span class="gauge-caption">Confidence</span>
+        </div>
+      </div>
+
+      <div class="result-meta">
+        <p class="eyebrow">AI Classification</p>
+        <h2 id="disease">—</h2>
+        <span id="riskBadge" class="badge">—</span>
+      </div>
+    </div>
+
+    <div class="risk-scale" id="riskScale">
+      <div data-level="low">Low risk</div>
+      <div data-level="medium">Medium risk</div>
+      <div data-level="high">High risk</div>
+    </div>
+    <p class="note">Confidence is the model's own score for this class. It is not the chance that the diagnosis is correct.</p>
+
+    <div class="info-grid">
+      <div class="info-item">
+        <h4>Patient</h4>
+        <span id="displayName">-</span>
+      </div>
+      <div class="info-item">
+        <h4>Gender</h4>
+        <span id="displayGender">-</span>
+      </div>
+      <div class="info-item">
+        <h4>Processing time</h4>
+        <span id="predictionTime">--:--</span>
+      </div>
+      <div class="info-item">
+        <h4>Date and time</h4>
+        <span id="predictionDate">--</span>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="info-block">
+      <h3>Description</h3>
+      <p id="description">Waiting for analysis…</p>
+    </div>
+
+    <div class="info-block">
+      <h3>Recommendation</h3>
+      <p id="recommendation">Recommendation will appear here.</p>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <h3>Next steps</h3>
+        <ol id="nextSteps"></ol>
+      </div>
+      <div class="panel">
+        <h3>ABCDE warning signs</h3>
+        <ul>
+          <li><b>Asymmetry:</b> the two halves differ</li>
+          <li><b>Border:</b> uneven or blurred edges</li>
+          <li><b>Colour:</b> more than one shade</li>
+          <li><b>Diameter:</b> larger than about 6 mm</li>
+          <li><b>Evolving:</b> changing over time</li>
+        </ul>
+        <p class="note">See a dermatologist if you notice any of these, whatever the result above says.</p>
+      </div>
+    </div>
+    <p class="note">This report is for educational purposes and is not a medical diagnosis.</p>
+
+    <div class="action-row" data-html2canvas-ignore>
+      <a class="btn-ghost" href="book.html" target="_blank">Request appointment</a>
+      <a class="btn-ghost" href="https://www.google.com/maps/search/dermatologist+near+me" target="_blank" rel="noopener">Find a dermatologist</a>
+      <button id="downloadBtn" class="btn-ghost">Download PDF Report</button>
+      <button id="newPredictionBtn" class="btn-ghost">New Analysis</button>
+    </div>
+  </section>
+
+  </div><!-- /analyzer -->
+
+  <!-- ================= DISCLAIMER ================= -->
+  <div class="glass-card warning">
+    <h3>⚠ Medical Disclaimer</h3>
+    <p>This AI prediction is generated for educational purposes only. It should not replace professional medical advice. Please consult a qualified dermatologist for an accurate diagnosis.</p>
+  </div>
+
+  <footer><p>DEVELOPED BY OMKAR DHUMAL</p>
+    <p>Powered by <strong>PyTorch</strong> · <strong>Flask</strong> · <strong>EfficientNet-B0</strong></p>
+  </footer>
+
+</main>
+<div id="toast" role="alert" aria-live="assertive"></div>
+<!-- PDF generation (falls back to print if these fail to load) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script src="common.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
