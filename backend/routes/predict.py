@@ -1,11 +1,18 @@
 from flask import Blueprint, request, jsonify
 import os
 import time
-from datetime import datetime
+import uuid
+import hmac
+import re
+from html import escape
+from datetime import datetime, date
 from werkzeug.utils import secure_filename
 
 from services.predictor import predict_image
-from database.database import save_prediction, get_predictions
+from database.database import (
+    save_prediction, get_predictions,
+    save_appointment, get_appointments
+)
 
 
 # ==============================
@@ -57,7 +64,7 @@ DISEASE_DETAILS = {
         "Visit a dermatologist for evaluation and treatment.",
 
         "risk":
-        "MEDIUM"
+        "HIGH"
     },
 
 
@@ -190,7 +197,7 @@ def predict():
     gender = request.form.get("gender", "").strip()
 
 
-    filename = secure_filename(file.filename)
+    filename = uuid.uuid4().hex + "_" + secure_filename(file.filename)
 
 
     filepath = os.path.join(
@@ -399,12 +406,88 @@ def predict():
 
 
 # ==============================
+# Admin check
+# Set an ADMIN_KEY environment variable, then open
+# /history/view?key=YOUR_KEY or /appointments/view?key=YOUR_KEY
+# ==============================
+
+def is_admin():
+
+    secret = os.environ.get("ADMIN_KEY", "")
+
+    given = request.args.get("key", "")
+
+    return bool(secret) and hmac.compare_digest(secret.encode(), given.encode())
+
+
+# ==============================
+# Appointment Requests
+# ==============================
+
+TIME_SLOTS = {"Morning", "Afternoon", "Evening"}
+
+
+@predict_bp.route("/appointments", methods=["POST"])
+def create_appointment():
+
+    name = request.form.get("name", "").strip()[:80]
+    phone = request.form.get("phone", "").strip()
+    day = request.form.get("date", "").strip()
+    slot = request.form.get("time", "").strip()
+    note = request.form.get("note", "").strip()[:500]
+
+    if not name:
+        return jsonify({"error": "Please enter your name"}), 400
+
+    if not re.fullmatch(r"[6-9][0-9]{9}", phone):
+        return jsonify({"error": "Enter a 10-digit mobile number"}), 400
+
+    try:
+        chosen = date.fromisoformat(day)
+    except ValueError:
+        return jsonify({"error": "Choose a valid date"}), 400
+
+    if chosen < date.today():
+        return jsonify({"error": "Choose today or a later date"}), 400
+
+    if slot not in TIME_SLOTS:
+        return jsonify({"error": "Choose a time"}), 400
+
+    booking_id = save_appointment(name, phone, day, slot, note)
+
+    return jsonify({"id": booking_id})
+
+
+@predict_bp.route("/appointments/view", methods=["GET"])
+def appointments_view():
+
+    if not is_admin():
+        return "Not allowed", 403
+
+    rows = "".join(
+        "<tr>" + "".join(f"<td>{escape(str(v or '-'))}</td>" for v in row) + "</tr>"
+        for row in get_appointments()
+    )
+
+    return (
+        "<!DOCTYPE html><title>Appointment Requests</title>"
+        "<style>body{font-family:Arial;padding:30px}table{border-collapse:collapse;width:100%}"
+        "td,th{border:1px solid #ddd;padding:8px;text-align:left}</style>"
+        "<h1>Appointment Requests</h1><table><tr><th>ID</th><th>Name</th><th>Phone</th>"
+        "<th>Date</th><th>Time</th><th>Note</th><th>Sent (UTC)</th></tr>" + rows + "</table>"
+    )
+
+
+# ==============================
 # Prediction History (raw JSON — for other tools/scripts)
 # ==============================
 
 
 @predict_bp.route("/history", methods=["GET"])
 def history():
+
+    if not is_admin():
+        return jsonify({"error": "Not allowed"}), 403
 
 
     predictions = get_predictions()
@@ -456,6 +539,9 @@ RISK_COLORS = {
 @predict_bp.route("/history/view", methods=["GET"])
 def history_view():
 
+    if not is_admin():
+        return "Not allowed", 403
+
     predictions = get_predictions()
 
     rows_html = ""
@@ -466,6 +552,10 @@ def history_view():
             row_id, patient_name, gender, disease,
             confidence, risk, prediction_time, date
         ) = row
+
+        # Never put user-typed text into HTML without escaping it
+        patient_name = escape(patient_name or "")
+        gender = escape(gender or "")
 
         risk_color = RISK_COLORS.get((risk or "").upper(), "#777")
 
