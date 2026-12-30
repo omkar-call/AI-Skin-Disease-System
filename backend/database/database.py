@@ -58,9 +58,50 @@ def create_database():
             "ALTER TABLE predictions ADD COLUMN gender TEXT"
         )
 
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS appointments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        preferred_date TEXT NOT NULL,
+        preferred_time TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
     conn.commit()
 
     conn.close()
+
+
+def save_appointment(name, phone, preferred_date, preferred_time, note=""):
+
+    conn = sqlite3.connect(DB_PATH)
+
+    cursor = conn.execute(
+        "INSERT INTO appointments (name,phone,preferred_date,preferred_time,note) VALUES (?,?,?,?,?)",
+        (name, phone, preferred_date, preferred_time, note)
+    )
+
+    conn.commit()
+
+    conn.close()
+
+    return cursor.lastrowid
+
+
+def get_appointments():
+
+    conn = sqlite3.connect(DB_PATH)
+
+    data = conn.execute(
+        "SELECT id,name,phone,preferred_date,preferred_time,note,created_at FROM appointments ORDER BY id DESC"
+    ).fetchall()
+
+    conn.close()
+
+    return data
 
 
 def save_prediction(disease,
