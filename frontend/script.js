@@ -304,6 +304,8 @@ function renderResult(data){
     return li;
   }));
 
+  setFollowUp(riskKey);
+
   resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 

@@ -581,3 +581,6 @@ a.btn-ghost{ text-decoration:none; text-align:center; }
 .book-form .wide{ grid-column:1 / -1; margin:0; }
 .book-form a{ color:var(--violet); font-weight:600; }
 @media (max-width:560px){ .book-form{ grid-template-columns:1fr; } }
+
+.reminder{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-top:8px; }
+.reminder .btn-ghost{ flex:0 0 auto; padding:11px 20px; }
